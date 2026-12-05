@@ -1,21 +1,15 @@
 package com.personal.ims.shared.exception;
 
-import java.util.List;
-
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.FieldError;
-import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
-
-import com.personal.ims.shared.dto.ValidationErrorDto;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,22 +20,22 @@ import lombok.extern.slf4j.Slf4j;
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         private final ProblemDetailFactory problemDetailFactory;
+        private final ValidationErrorMapper validationErrorMapper;
 
         @ExceptionHandler(AppException.class)
         public ResponseEntity<Object> handleAppException(AppException e, WebRequest request) {
 
-                // Use problemDetailFactory to set problemDetail fields using exception code
-                // and message
-                ProblemDetail problem = problemDetailFactory
-                                .buildProblemDetail(e.getProblemCode(), e.getMessage());
+                // Build problem detail of expected exceptions using existing problemCode
+                ProblemDetail problemDetail = problemDetailFactory.buildProblemDetail(
+                                e.getProblemCode(),
+                                e.getMessage());
 
                 // output using Spring's "common response-building step" for consistent and
                 // complete response
-                return handleExceptionInternal(
-                                e,
-                                problem,
+                return createResponseEntity(
+                                problemDetail,
                                 HttpHeaders.EMPTY,
-                                e.getProblemCode().getStatus(),
+                                HttpStatusCode.valueOf(problemDetail.getStatus()),
                                 request);
 
         }
@@ -49,74 +43,66 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         @ExceptionHandler(Exception.class)
         public ResponseEntity<Object> handleUnexpectedException(Exception e, WebRequest request) {
 
-                // use factory to set the details of the problem
-                ProblemDetail problem = problemDetailFactory
-                                .buildProblemDetail(ProblemCode.INTERNAL_ERROR, null);
+                // set unhandled exceptions status code into 500
+                ProblemDetail problemDetail = problemDetailFactory.buildProblemDetail(
+                                ProblemCode.INTERNAL_ERROR,
+                                null);
+                problemDetail.setInstance(problemDetailFactory.createProblemInstance());
 
-                // log unexpected exceptions to server logs
-                log.error("Unhandled exception, occurrenceId={}", problem.getInstance(), e);
+                // log every unhandled exception
+                log.error("Unhandled Exception, occurrenceId: {}", problemDetail.getInstance(),
+                                e);
 
-                return handleExceptionInternal(
-                                e,
-                                problem,
+                return createResponseEntity(
+                                problemDetail,
                                 HttpHeaders.EMPTY,
-                                HttpStatus.INTERNAL_SERVER_ERROR,
+                                HttpStatusCode.valueOf(problemDetail.getStatus()),
                                 request);
 
         }
 
         @Override
         protected ResponseEntity<Object> handleMethodArgumentNotValid(
-                        MethodArgumentNotValidException ex,
+                        MethodArgumentNotValidException e,
                         HttpHeaders headers,
                         HttpStatusCode status,
                         WebRequest request) {
-
-                // Get all the validation errors from the exception and use the helper method to
-                // form detail extension format
-                List<ValidationErrorDto> errors = ex.getBindingResult()
-                                .getAllErrors()
-                                .stream()
-                                .map(this::toValidationErrorDto)
-                                .toList();
 
                 // Create a problem detail object that uses ProblemCode validation error enum w/
                 // properties
                 ProblemDetail problemDetail = problemDetailFactory.buildProblemDetail(
                                 ProblemCode.VALIDATION_ERROR, null);
 
-                // add extension errors extension to the detail
-                problemDetail.setProperty("errors", errors);
+                // Calls the method to format validation errors
+                // Adds an extension property into response body for more detailed error details
+                problemDetail.setProperty(
+                                "errors",
+                                validationErrorMapper.toValidationErrors(e));
 
-                return handleExceptionInternal(
-                                ex,
+                return createResponseEntity(
                                 problemDetail,
                                 headers,
-                                HttpStatus.BAD_REQUEST,
+                                HttpStatusCode.valueOf(problemDetail.getStatus()),
                                 request);
         }
 
-        // private helper that formats field or object errors into appropriate format to
-        // be inserted as extension in the error response
-        private ValidationErrorDto toValidationErrorDto(ObjectError error) {
+        // Response Builder that every exception handler calls
+        @Override
+        protected ResponseEntity<Object> createResponseEntity(@Nullable Object body, HttpHeaders headers,
+                        HttpStatusCode statusCode, WebRequest request) {
 
-                // get code from the ObjectError
-                String errorCode = error.getCode();
-
-                // if error is a field error, then get the specific field where the validation
-                // error happened
-                String field = error instanceof FieldError fieldError
-                                ? fieldError.getField()
-                                : null;
-
-                // if code starts with NotNull or NotBlank, return appropriate
-                if (errorCode != null && (errorCode.startsWith("NotNull")) || (errorCode.startsWith("NotBlank"))) {
-                        return new ValidationErrorDto(field, "required", "This field is required.");
-
+                // Generation of instance UUID for every exception
+                if (body instanceof ProblemDetail problemDetail) {
+                        if (problemDetail.getInstance() == null) {
+                                problemDetail.setInstance(problemDetailFactory.createProblemInstance());
+                        }
                 }
 
-                // if validation error is not field level, return general error
-                return new ValidationErrorDto(field, "invalid", "Invalid value.");
+                return super.createResponseEntity(
+                                body,
+                                headers,
+                                statusCode,
+                                request);
         }
 
 }

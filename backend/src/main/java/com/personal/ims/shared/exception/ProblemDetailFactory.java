@@ -32,9 +32,12 @@ public class ProblemDetailFactory {
         // set problem title, type, instance uri
         problemDetail.setTitle(problemCode.getTitle());
         problemDetail.setType(URI.create(problemsBaseUrl + problemCode.getSlug()));
-        problemDetail.setInstance(URI.create(problemOccurrencesBaseUrl + UUID.randomUUID()));
 
         return problemDetail;
+    }
+
+    public URI createProblemInstance() {
+        return URI.create(problemOccurrencesBaseUrl + UUID.randomUUID());
     }
 
 }
