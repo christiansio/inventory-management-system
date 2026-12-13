@@ -5,7 +5,6 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -22,8 +21,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.personal.ims.feature.auth.service.CustomUserDetailsService;
-import com.personal.ims.shared.exception.AppException;
-import com.personal.ims.shared.exception.ProblemCode;
+import com.personal.ims.shared.exception.SecurityExceptionHandler;
 
 import lombok.RequiredArgsConstructor;
 
@@ -34,6 +32,7 @@ public class SecurityConfig {
 
         private final CustomUserDetailsService customUserDetailsService;
         private final JwtFilter jwtFilter;
+        private final SecurityExceptionHandler securityExceptionHandler;
 
         @Value("${ims.cors.allowed-origins}")
         private List<String> allowedOrigins;
@@ -102,8 +101,8 @@ public class SecurityConfig {
                                 .exceptionHandling( // registers and configures custom Auth handlers (if Arguments are
                                                     // provided)
                                                 exception -> exception
-                                                                .authenticationEntryPoint(null)
-                                                                .accessDeniedHandler(null));
+                                                                .authenticationEntryPoint(securityExceptionHandler)
+                                                                .accessDeniedHandler(securityExceptionHandler));
 
                 return http.build();
 
