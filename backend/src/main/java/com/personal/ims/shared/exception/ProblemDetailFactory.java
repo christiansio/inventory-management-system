@@ -36,6 +36,7 @@ public class ProblemDetailFactory {
         return problemDetail;
     }
 
+    // Seperate the Instance creation
     public URI createProblemInstance() {
         return URI.create(problemOccurrencesBaseUrl + UUID.randomUUID());
     }

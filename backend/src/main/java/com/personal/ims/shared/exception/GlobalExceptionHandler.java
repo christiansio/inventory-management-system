@@ -93,6 +93,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
                 // Generation of instance UUID for every exception
                 if (body instanceof ProblemDetail problemDetail) {
+
+                        // For Details without instance (Handled Exceptions), set instance
                         if (problemDetail.getInstance() == null) {
                                 problemDetail.setInstance(problemDetailFactory.createProblemInstance());
                         }
