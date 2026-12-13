@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -21,6 +22,8 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.personal.ims.feature.auth.service.CustomUserDetailsService;
+import com.personal.ims.shared.exception.AppException;
+import com.personal.ims.shared.exception.ProblemCode;
 
 import lombok.RequiredArgsConstructor;
 
@@ -74,24 +77,33 @@ public class SecurityConfig {
                 http
                                 .csrf(csrf -> csrf.disable())
                                 .cors(cors -> cors.configurationSource(
-                                                corsConfigurationSource())) // configures CORS using corsConfiguration
+                                                corsConfigurationSource())) // configures CORS using
+                                                                            // corsConfiguration
                                                                             // method below
                                 .sessionManagement(session -> session.sessionCreationPolicy(
-                                                SessionCreationPolicy.STATELESS)) // Tells Spring security to not use
+                                                SessionCreationPolicy.STATELESS)) // Tells Spring security to
+                                                                                  // not use
                                                                                   // HTTP session to persist
                                                                                   // security context
                                 .authorizeHttpRequests(auth -> auth
                                                 .requestMatchers("/auth/**")
                                                 .permitAll()
                                                 .anyRequest()
-                                                .authenticated()) // authorize http request to only permit path with
+                                                .authenticated()) // authorize http request to only permit path
+                                                                  // with
                                                                   // /auth/** unauthenticated
                                 .authenticationProvider(
                                                 authenticationProvider()) // sets auth provider
                                 .addFilterBefore(
                                                 jwtFilter,
-                                                UsernamePasswordAuthenticationFilter.class); // sets filter before
-                                                                                             // authentication
+                                                UsernamePasswordAuthenticationFilter.class) // sets filter
+                                                                                            // before
+                                                                                            // authentication
+                                .exceptionHandling( // registers and configures custom Auth handlers (if Arguments are
+                                                    // provided)
+                                                exception -> exception
+                                                                .authenticationEntryPoint(null)
+                                                                .accessDeniedHandler(null));
 
                 return http.build();
 
