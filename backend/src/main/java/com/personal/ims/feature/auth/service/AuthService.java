@@ -20,6 +20,8 @@ import com.personal.ims.feature.auth.repository.LocationRepository;
 import com.personal.ims.feature.auth.repository.RoleRepository;
 import com.personal.ims.feature.auth.repository.UserRepository;
 import com.personal.ims.feature.auth.security.CustomUserDetails;
+import com.personal.ims.shared.exception.AppException;
+import com.personal.ims.shared.exception.ProblemCode;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +39,7 @@ public class AuthService {
     private final AuthSessionService authSessionService;
 
     @Transactional
-    public LoginResponseDto login(LoginRequestDto request) {
+    public LoginResponseDto login(LoginRequestDto request) throws AppException {
 
         // authenticate user using configured authentication manager
         Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
@@ -58,11 +60,13 @@ public class AuthService {
     }
 
     @Transactional
-    public CreateUserResponseDto createUser(CreateUserRequestDto request) {
+    public CreateUserResponseDto createUser(CreateUserRequestDto request) throws AppException {
 
         User user = new User();
-        Location location = locationRepository.findById(request.locationId()).orElseThrow();
-        Role role = roleRepository.findById(request.roleId()).orElseThrow();
+        Location location = locationRepository.findById(request.locationId()).orElseThrow(
+                () -> new AppException(ProblemCode.INVALID_REFERENCE, "The selected location could not be found."));
+        Role role = roleRepository.findById(request.roleId()).orElseThrow(
+                () -> new AppException(ProblemCode.INVALID_REFERENCE, "The selected role could not be found."));
         user.setEmail(request.email().trim().toLowerCase());
 
         user.setRole(role);
