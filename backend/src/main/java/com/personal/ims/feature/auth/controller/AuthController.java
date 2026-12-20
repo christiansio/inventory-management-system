@@ -7,6 +7,7 @@ import com.personal.ims.feature.auth.dto.request.LoginRequestDto;
 import com.personal.ims.feature.auth.dto.response.LoginResponseDto;
 import com.personal.ims.feature.auth.service.AuthService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -16,7 +17,7 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public LoginResponseDto login(LoginRequestDto request) {
+    public LoginResponseDto login(@Valid LoginRequestDto request) {
         return authService.login(request);
     }
 
