@@ -67,7 +67,14 @@ public class AuthService {
                 () -> new AppException(ProblemCode.INVALID_REFERENCE, "The selected location could not be found."));
         Role role = roleRepository.findById(request.roleId()).orElseThrow(
                 () -> new AppException(ProblemCode.INVALID_REFERENCE, "The selected role could not be found."));
-        user.setEmail(request.email().trim().toLowerCase());
+
+        String email = request.email().trim().toLowerCase();
+
+        if (userRepository.findByEmail(request.email()).isPresent()) {
+            throw new AppException(ProblemCode.CONFLICT, "A user with this email already exists.");
+        }
+
+        user.setEmail(email);
 
         user.setRole(role);
 
