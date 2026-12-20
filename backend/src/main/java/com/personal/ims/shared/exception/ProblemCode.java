@@ -26,6 +26,12 @@ public enum ProblemCode {
                         HttpStatus.UNAUTHORIZED,
                         "Valid authentication is required to access this resource."),
 
+        ACCESS_TOKEN_EXPIRED(
+                        "access-token-expired",
+                        "Access token expired",
+                        HttpStatus.UNAUTHORIZED,
+                        "The access token has expired. Refresh it to continue."),
+
         ACCESS_DENIED(
                         "access-denied",
                         "Access denied",
