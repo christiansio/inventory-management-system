@@ -26,7 +26,6 @@ public class RefreshToken extends UuidBaseEntity {
     @Column(nullable = false, updatable = false)
     private String tokenHash;
 
-    @Column(updatable = false)
     private Instant usedAt;
 
 }
