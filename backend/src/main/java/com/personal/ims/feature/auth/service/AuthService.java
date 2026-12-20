@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -41,10 +42,19 @@ public class AuthService {
     @Transactional
     public LoginResponseDto login(LoginRequestDto request) throws AppException {
 
-        // authenticate user using configured authentication manager
-        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                request.email(), request.password()));
         Instant now = Instant.now();
+
+        Authentication authentication;
+
+        // Catch BadCredentialsException and return a generic error message
+        try {
+            // authenticate user using configured authentication manager
+            authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                    request.email(), request.password()));
+
+        } catch (BadCredentialsException e) {
+            throw new AppException(ProblemCode.INVALID_CREDENTIALS, "Invalid email or password");
+        }
 
         // get userDetails from authenticated user
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
