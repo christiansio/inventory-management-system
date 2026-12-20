@@ -14,6 +14,7 @@ import com.personal.ims.feature.auth.dto.request.CreateUserRequestDto;
 import com.personal.ims.feature.auth.dto.request.LoginRequestDto;
 import com.personal.ims.feature.auth.dto.response.CreateUserResponseDto;
 import com.personal.ims.feature.auth.dto.response.LoginResponseDto;
+import com.personal.ims.feature.auth.entity.AuthSession;
 import com.personal.ims.feature.auth.entity.Location;
 import com.personal.ims.feature.auth.entity.Role;
 import com.personal.ims.feature.auth.entity.User;
@@ -38,6 +39,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final AuthSessionService authSessionService;
+    private final RefreshTokenService refreshTokenService;
 
     @Transactional
     public LoginResponseDto login(LoginRequestDto request) throws AppException {
@@ -61,18 +63,21 @@ public class AuthService {
         Long currentUserId = userDetails.getUserId();
 
         // create a session for the logged in user
-        UUID sessionId = authSessionService.createAuthSession(currentUserId, now);
+        AuthSession authSession = authSessionService.createAuthSession(currentUserId, now);
 
         // create token using user id and session id
-        String token = jwtService.createToken(currentUserId, sessionId);
+        String accessToken = jwtService.createToken(currentUserId, authSession.getId());
+        String refreshToken = refreshTokenService.createRefreshToken(authSession);
 
-        return new LoginResponseDto(token);
+        return new LoginResponseDto(accessToken, refreshToken);
     }
 
+    // TODO, onboarding process
     @Transactional
     public CreateUserResponseDto createUser(CreateUserRequestDto request) throws AppException {
 
         User user = new User();
+
         Location location = locationRepository.findById(request.locationId()).orElseThrow(
                 () -> new AppException(ProblemCode.INVALID_REFERENCE, "The selected location could not be found."));
         Role role = roleRepository.findById(request.roleId()).orElseThrow(
