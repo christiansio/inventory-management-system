@@ -68,7 +68,7 @@ class AuthServiceTest {
         var response = authService.login(new LoginRequestDto(TEST_EMAIL, TEST_PASSWORD));
         Instant finishedAt = Instant.now();
 
-        var claims = jwtService.extractClaims(response.token());
+        var claims = jwtService.extractClaims(response.accessToken());
         Long tokenUserId = jwtService.getUserId(claims);
         UUID tokenSessionId = jwtService.getSessionId(claims);
         var session = authSessionRepository.findById(tokenSessionId).orElseThrow();
