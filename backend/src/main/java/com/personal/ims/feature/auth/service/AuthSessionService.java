@@ -25,7 +25,7 @@ public class AuthSessionService {
     }
 
     @Transactional
-    public UUID createAuthSession(Long userId, Instant loggedInTime) {
+    public AuthSession createAuthSession(Long userId, Instant loggedInTime) {
         AuthSession session = new AuthSession();
 
         session.setUserId(userId);
@@ -38,7 +38,7 @@ public class AuthSessionService {
         // returned by the service
         AuthSession saved = repository.saveAndFlush(session);
 
-        return saved.getId();
+        return saved;
     }
 
     public boolean isSessionValid(UUID sessionId, long userId) {
