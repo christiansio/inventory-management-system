@@ -23,7 +23,7 @@ public class RefreshToken extends UuidBaseEntity {
     @JoinColumn(name = "session_id", nullable = false)
     private AuthSession authSession;
 
-    @Column(nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false, unique = true)
     private String tokenHash;
 
     private Instant usedAt;
