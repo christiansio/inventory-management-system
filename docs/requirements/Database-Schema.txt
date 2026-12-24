@@ -1,0 +1,614 @@
+enum package_status {
+	PENDING
+	IN_TRANSIT
+	DELIVERED
+	CANCELLED
+}
+
+enum stock_request_status {
+	PENDING
+	IN_PROGRESS
+	COMPLETED
+	APPROVED
+	REJECTED
+	CANCELLED
+	DRAFT
+}
+
+enum transaction_type {
+	RECEIPT
+	DISPATCH
+	ADJUSTMENT
+}
+
+enum adjustment_reason {
+	DAMAGE
+	COUNT_CORRECTION
+	LOSS
+	OTHER
+}
+
+enum scan_outcome {
+	RECEIVED
+	DISPATCHED
+	CHECKPOINT
+	LOCATION_MISMATCH
+}
+
+enum device_type {
+	STATION_DEVICE
+	MOBILE
+}
+
+enum stock_count_status {
+	DRAFT
+	SUBMITTED
+	REJECTED
+	APPLIED
+	CANCELLED
+}
+
+enum receipt_review_status {
+	PENDING
+	APPLIED
+	REJECTED
+}
+
+enum shipment_status {
+	PENDING
+	IN_TRANSIT
+	COMPLETED
+	CANCELLED
+}
+
+enum receiving_method {
+	PACKAGE
+	SHIPMENT
+}
+
+enum product_category {
+	HARDWARE
+	ELECTRICAL
+	TOOLS
+}
+
+enum permission_code {
+	USER_VIEW
+	USER_CREATE
+	USER_EDIT
+	USER_DELETE
+	USER_ASSIGN_ROLE
+	USER_ASSIGN_BRANCH
+	USER_UPDATE_STATUS
+	USER_ROLE_CREATE
+	USER_ROLE_EDIT
+	USER_ROLE_ASSIGN_PERMISSIONS
+}
+
+enum role_classification {
+	ADMIN
+	MANAGER
+	STAFF
+}
+
+enum user_management_action {
+	USER_CREATED
+	USER_EDITED
+	USER_DELETED
+	USER_DEACTIVATED
+	USER_REACTIVATED
+	USER_BRANCH_CHANGED
+	USER_ROLE_ASSIGNED
+	ROLE_CREATED
+	ROLE_EDITED
+	ROLE_PERMISSION_ADDED
+	ROLE_PERMISSION_REMOVED
+}
+
+Table password_setup_token [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	user_id bigint [ not null ]
+	token_hash varchar(255) [ not null, unique ]
+	created_at timestamptz [ not null ]
+	expires_at timestamptz [ not null ]
+	used_at timestamptz
+	revoked_at timestamptz
+}
+
+Table product [headercolor: #7a1744] {
+	id bigint [ pk, increment, not null ]
+	name varchar(255) [ not null ]
+	sku varchar(255) [ not null, unique ]
+	barcode varchar(255) [ unique ]
+	category product_category [ not null ]
+	unit_of_measure varchar(255) [ not null ]
+	cost_price decimal [ not null ]
+	is_active boolean [ not null ]
+	created_at timestamptz [ not null ]
+	updated_at timestamptz
+	deactivated_by_user_id bigint
+	deactivated_at timestamptz
+}
+
+Table location [headercolor: #7a1744] {
+	id bigint [ pk, increment, not null ]
+	name varchar(255) [ not null ]
+	address varchar(255) [ not null ]
+	type varchar(255)
+	is_active boolean [ not null ]
+	created_at timestamptz [ not null ]
+	updated_at timestamptz
+	deactivated_by_user_id bigint
+	deactivated_at timestamptz
+}
+
+Table stock_count_item [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	stock_count_id bigint [ not null ]
+	inventory_stock_id bigint [ not null ]
+	count_quantity integer
+	system_quantity integer [ not null ]
+	created_at timestamptz [ not null ]
+
+	indexes {
+		(stock_count_id, inventory_stock_id) [ name: 'uq_stock_count_item_stock_count_id_inventory_stock_id', unique ]
+	}
+}
+
+Table stock_count [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	location_id bigint [ not null ]
+	status stock_count_status [ not null ]
+	counted_by_user_id bigint
+	created_by_user_id bigint [ not null ]
+	created_at timestamptz [ not null ]
+	updated_at timestamptz
+	submitted_at timestamptz
+	applied_at timestamptz
+	reviewed_at timestamptz
+	reviewed_by_user_id bigint
+	review_note text
+}
+
+Table scanning_device [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	scanning_device_code varchar(255) [ not null, unique ]
+	name varchar(255)
+	type device_type [ not null ]
+	location_id bigint
+	is_active boolean [ not null ]
+	created_at timestamptz [ not null ]
+	updated_at timestamptz
+	deactivated_by_user_id bigint
+	deactivated_at timestamptz
+}
+
+Table inventory_transaction [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	inventory_stock_id bigint [ not null ]
+	receipt_item_id bigint [ unique ]
+	shipment_item_id bigint [ unique ]
+	quantity_before integer [ not null ]
+	quantity_change integer [ not null ]
+	quantity_after integer [ not null ]
+	type transaction_type [ not null ]
+	stock_count_item_id bigint [ unique ]
+	adjustment_reason adjustment_reason
+	other_reason text
+	scan_event_id bigint
+	created_by_user_id bigint [ not null ]
+	created_at timestamptz [ not null ]
+}
+
+Table scan_event [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	package_id bigint
+	product_id bigint
+	shipment_id bigint [ not null ]
+	shipment_stop_id bigint
+	outcome scan_outcome [ not null ]
+	location_id bigint [ not null ]
+	user_id bigint [ not null ]
+	scanning_device_id bigint [ not null ]
+	scanned_value varchar(255) [ not null ]
+	scanned_at timestamptz [ not null ]
+}
+
+Table stock_request_item [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	product_id bigint [ not null ]
+	stock_request_id bigint [ not null ]
+	requested_quantity integer [ not null ]
+	fulfilled_quantity integer [ not null, default: 0 ]
+	created_at timestamptz [ not null ]
+	updated_at timestamptz
+
+	indexes {
+		(product_id, stock_request_id) [ name: 'uq_stock_request_product_id_stock_request_id', unique ]
+	}
+}
+
+Table stock_request [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	status stock_request_status [ not null ]
+	requester_user_id bigint [ not null ]
+	requester_location_id bigint [ not null ]
+	source_location_id bigint [ not null ]
+	approved_by_user_id bigint
+	created_at timestamptz [ not null ]
+	updated_at timestamptz
+}
+
+Table package [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	tracking_number varchar(255) [ not null, unique ]
+	status package_status [ not null ]
+	shipment_stop_id bigint [ not null ]
+	created_at timestamptz [ not null ]
+	updated_at timestamptz
+}
+
+Table inventory_stock [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	product_id bigint [ not null ]
+	quantity integer [ not null ]
+	location_id bigint [ not null ]
+	reorder_point integer
+	created_at timestamptz
+	updated_at timestamptz
+
+	indexes {
+		(product_id, location_id) [ name: 'uq_inventory_stock_product_id_location_id', unique ]
+	}
+}
+
+Table receipt [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	shipment_stop_id bigint [ not null ]
+	package_id bigint
+	scan_event_id bigint [ not null ]
+	receiving_method receiving_method [ not null, note: 'PACKAGE requires package_id to be populated' ]
+	review_status receipt_review_status
+	received_by_user_id bigint [ not null ]
+	received_at timestamptz [ not null ]
+	reviewed_by_user_id bigint
+	reviewed_at timestamptz
+	review_note text
+	applied_at timestamptz
+}
+
+Table receipt_item [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	receipt_id bigint [ not null ]
+	received_quantity integer [ not null ]
+	shipment_item_id bigint [ not null ]
+	package_item_id bigint
+	discrepancy_note varchar(255)
+	is_final_receiving boolean [ not null, default: false ]
+	created_at timestamptz [ not null ]
+
+	indexes {
+		(receipt_id, package_item_id) [ name: 'uq_receipt_item_receipt_id_package_item_id', unique ]
+	}
+}
+
+Table shipment [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	tracking_number varchar(255) [ unique ]
+	source_location_id bigint [ not null ]
+	status shipment_status [ not null ]
+	created_at timestamptz [ not null ]
+	updated_at timestamptz
+}
+
+Table shipment_stop [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	shipment_id bigint [ not null ]
+	destination_location_id bigint [ not null ]
+	stop_order integer
+
+	indexes {
+		(shipment_id, destination_location_id) [ name: 'uq_shipment_stop_shipment_id_destination_location_id', unique ]
+	}
+}
+
+Table shipment_item [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	shipment_stop_id bigint [ not null ]
+	quantity integer [ not null ]
+	created_at timestamptz [ not null ]
+	product_id bigint [ not null ]
+
+	indexes {
+		(shipment_stop_id, product_id) [ name: 'uq_shipment_item_shipment_stop_id_product_id', unique ]
+	}
+}
+
+Table shipment_request_allocation [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	stock_request_item_id bigint [ not null ]
+	shipment_item_id bigint [ not null ]
+	allocated_quantity integer [ not null ]
+	created_at timestamptz [ not null ]
+
+	indexes {
+		(stock_request_item_id, shipment_item_id) [ name: 'uq_shipment_request_allocation_stock_request_item_id_shipment_item_id', unique ]
+	}
+}
+
+Table package_item [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	package_id bigint [ not null ]
+	shipment_item_id bigint [ not null ]
+	quantity integer [ not null ]
+
+	indexes {
+		(package_id, shipment_item_id) [ name: 'uq_package_item_package_id_shipment_item_id', unique ]
+	}
+}
+
+Table receipt_request_allocation [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	receipt_item_id bigint [ not null ]
+	shipment_request_allocation_id bigint [ not null ]
+	fulfilled_quantity integer [ not null ]
+
+	indexes {
+		(receipt_item_id, shipment_request_allocation_id) [ name: 'receipt_request_allocation_receipt_item_id_shipment_request_allocation_id', unique ]
+	}
+}
+
+Table app_user [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	created_at timestamptz [ not null ]
+	is_active boolean [ not null ]
+	location_id bigint [ not null ]
+	first_name varchar(255) [ not null ]
+	last_name varchar(255) [ not null ]
+	email varchar(255) [ not null, note: '''Email is non-unique for cases like: a resigned employee comes back to the company and uses the same email
+
+However, non-deleted accounts must still be unique''' ]
+	password_hash varchar(255) [ note: 'NULL until initial password setup succeeds' ]
+	role_id bigint [ not null ]
+	deleted_at timestamptz
+}
+
+Table role [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	created_at timestamptz [ not null ]
+	name varchar(255) [ not null, unique ]
+	classification role_classification [ not null ]
+	description text [ not null ]
+}
+
+Table role_permission [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	role_id bigint [ not null ]
+	permission permission_code [ not null ]
+
+	indexes {
+		(role_id, permission) [ name: 'uq_role_permission_role_id_permission', unique ]
+	}
+}
+
+Table user_management_audit [headercolor: #175e7a] {
+	id bigint [ pk, increment, not null ]
+	actor_user_id bigint [ not null ]
+	target_user_id bigint
+	target_role_id bigint
+	action user_management_action [ not null ]
+	permission permission_code
+	created_at timestamptz [ not null ]
+}
+
+Table auth_session [headercolor: #175e7a] {
+	id uuid [ pk, not null ]
+	user_id bigint [ not null ]
+	created_at timestamptz [ not null ]
+	expires_at timestamptz [ not null ]
+	revoked_at timestamptz
+}
+
+Table refresh_token [headercolor: #175e7a] {
+	id uuid [ pk, not null ]
+	session_id uuid [ not null ]
+	token_hash varchar(255) [ not null, unique ]
+	created_at timestamptz [ not null ]
+	used_at timestamptz
+}
+
+Ref fk_stock_request_item_stock_request_id_stock_request {
+	stock_request_item.stock_request_id > stock_request.id [ delete: no action, update: no action ]
+}
+
+Ref fk_inventory_stock_product_id_product {
+	inventory_stock.product_id > product.id [ delete: no action, update: no action ]
+}
+
+Ref fk_inventory_stock_location_id_location {
+	inventory_stock.location_id > location.id [ delete: no action, update: no action ]
+}
+
+Ref fk_stock_request_item_product_id_product {
+	stock_request_item.product_id > product.id [ delete: no action, update: no action ]
+}
+
+Ref fk_stock_request_requester_location_id_location {
+	stock_request.requester_location_id > location.id [ delete: no action, update: no action ]
+}
+
+Ref fk_scan_event_scanning_device_id_scanning_device {
+	scan_event.scanning_device_id > scanning_device.id [ delete: no action, update: no action ]
+}
+
+Ref fk_inventory_transaction_scan_event_id_scan_event {
+	inventory_transaction.scan_event_id > scan_event.id [ delete: no action, update: no action ]
+}
+
+Ref fk_inventory_transaction_inventory_stock_id_inventory_stock {
+	inventory_transaction.inventory_stock_id > inventory_stock.id [ delete: no action, update: no action ]
+}
+
+Ref fk_scan_event_package_id_package {
+	scan_event.package_id > package.id [ delete: no action, update: no action ]
+}
+
+Ref fk_scan_event_location_id_location {
+	scan_event.location_id > location.id [ delete: no action, update: no action ]
+}
+
+Ref fk_scanning_device_location_id_location {
+	scanning_device.location_id > location.id [ delete: no action, update: no action ]
+}
+
+Ref fk_stock_count_item_id_inventory_transaction {
+	stock_count_item.id < inventory_transaction.stock_count_item_id [ delete: no action, update: no action ]
+}
+
+Ref fk_stock_count_item_stock_count_id_stock_count {
+	stock_count_item.stock_count_id > stock_count.id [ delete: no action, update: no action ]
+}
+
+Ref fk_stock_count_location_id_location {
+	stock_count.location_id > location.id [ delete: no action, update: no action ]
+}
+
+Ref fk_receipt_scan_event_id_scan_event {
+	receipt.scan_event_id > scan_event.id [ delete: no action, update: no action ]
+}
+
+Ref fk_receipt_item_receipt_id_receipt {
+	receipt_item.receipt_id > receipt.id [ delete: no action, update: no action ]
+}
+
+Ref fk_receipt_package_id_package {
+	receipt.package_id > package.id [ delete: no action, update: no action ]
+}
+
+Ref fk_shipment_stop_shipment_id_shipment {
+	shipment_stop.shipment_id > shipment.id [ delete: no action, update: no action ]
+}
+
+Ref fk_shipment_source_location_id_location {
+	shipment.source_location_id > location.id [ delete: no action, update: no action ]
+}
+
+Ref fk_shipment_stop_destination_location_id_location {
+	shipment_stop.destination_location_id > location.id [ delete: no action, update: no action ]
+}
+
+Ref fk_shipment_item_id_receipt_item {
+	shipment_item.id < receipt_item.shipment_item_id [ delete: no action, update: no action ]
+}
+
+Ref fk_scan_event_shipment_id_shipment {
+	scan_event.shipment_id > shipment.id [ delete: no action, update: no action ]
+}
+
+Ref fk_scan_event_shipment_stop_id_shipment_stop {
+	scan_event.shipment_stop_id > shipment_stop.id [ delete: no action, update: no action ]
+}
+
+Ref fk_receipt_shipment_stop_id_shipment_stop {
+	receipt.shipment_stop_id > shipment_stop.id [ delete: no action, update: no action ]
+}
+
+Ref fk_receipt_item_id_inventory_transaction {
+	receipt_item.id < inventory_transaction.receipt_item_id [ delete: no action, update: no action ]
+}
+
+Ref fk_shipment_item_id_inventory_transaction {
+	shipment_item.id < inventory_transaction.shipment_item_id [ delete: no action, update: no action ]
+}
+
+Ref fk_stock_count_item_inventory_stock_id_inventory_stock {
+	stock_count_item.inventory_stock_id > inventory_stock.id [ delete: no action, update: no action ]
+}
+
+Ref "fk_shipment_item-_shipment_stop_id_shipment_stop" {
+	shipment_item.shipment_stop_id > shipment_stop.id [ delete: no action, update: no action ]
+}
+
+Ref fk_shipment_request_allocation_stock_request_item_id_stock_request_item {
+	shipment_request_allocation.stock_request_item_id > stock_request_item.id [ delete: no action, update: no action ]
+}
+
+Ref fk_shipment_request_allocation_shipment_item_id_shipment_item {
+	shipment_request_allocation.shipment_item_id > shipment_item.id [ delete: no action, update: no action ]
+}
+
+Ref fk_package_item_package_id_package {
+	package_item.package_id > package.id [ delete: no action, update: no action ]
+}
+
+Ref fk_package_item_shipment_item_id_shipment_item {
+	package_item.shipment_item_id > shipment_item.id [ delete: no action, update: no action ]
+}
+
+Ref fk_package_shipment_stop_id_shipment_stop {
+	package.shipment_stop_id > shipment_stop.id [ delete: no action, update: no action ]
+}
+
+Ref fk_package_item_id_receipt_item {
+	package_item.id < receipt_item.package_item_id [ delete: no action, update: no action ]
+}
+
+Ref fk_receipt_request_allocation_shipment_request_allocation_id_shipment_request_allocation {
+	receipt_request_allocation.shipment_request_allocation_id > shipment_request_allocation.id [ delete: no action, update: no action ]
+}
+
+Ref fk_receipt_request_allocation_receipt_item_id_receipt_item {
+	receipt_request_allocation.receipt_item_id > receipt_item.id [ delete: no action, update: no action ]
+}
+
+Ref fk_shipment_item_product_id_product {
+	shipment_item.product_id > product.id [ delete: no action, update: no action ]
+}
+
+Ref fk_stock_request_source_location_id_location {
+	stock_request.source_location_id > location.id [ delete: no action, update: no action ]
+}
+
+Ref fk_scan_event_product_id_product {
+	scan_event.product_id > product.id [ delete: no action, update: no action ]
+}
+
+Ref fk_app_user_role_id_role {
+	app_user.role_id > role.id [ delete: no action, update: no action ]
+}
+
+Ref fk_role_permission_role_id_role {
+	role_permission.role_id > role.id [ delete: no action, update: no action ]
+}
+
+Ref fk_app_user_location_id_location {
+	app_user.location_id > location.id [ delete: no action, update: no action ]
+}
+
+Ref fk_product_deactivated_by_user_id_app_user {
+	product.deactivated_by_user_id > app_user.id [ delete: no action, update: no action ]
+}
+
+Ref fk_user_management_audit_actor_user_id_app_user {
+	user_management_audit.actor_user_id > app_user.id [ delete: no action, update: no action ]
+}
+
+Ref fk_user_management_audit_target_user_id_app_user {
+	user_management_audit.target_user_id > app_user.id [ delete: no action, update: no action ]
+}
+
+Ref fk_user_management_audit_target_role_id_role {
+	user_management_audit.target_role_id > role.id [ delete: no action, update: no action ]
+}
+
+Ref fk_auth_session_user_id_app_user {
+	auth_session.user_id > app_user.id [ delete: no action, update: no action ]
+}
+
+Ref fk_refresh_token_session_id_auth_session {
+	refresh_token.session_id > auth_session.id [ delete: no action, update: no action ]
+}
+
+Ref fk_password_setup_token_user_id_app_user {
+	password_setup_token.user_id > app_user.id [ delete: no action, update: no action ]
+}
