@@ -60,7 +60,7 @@ class AdminSeederTest {
 
         Set<PermissionCode> permissionCodes = rolePermissionRepository.findByRole(admin.getRole())
                 .stream()
-                .map(permission -> permission.getCode())
+                .map(permission -> permission.getPermission())
                 .collect(Collectors.toSet());
 
         assertThat(passwordEncoder.matches(adminPassword, admin.getPasswordHash())).isTrue();

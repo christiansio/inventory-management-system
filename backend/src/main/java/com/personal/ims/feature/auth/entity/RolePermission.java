@@ -12,6 +12,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -20,6 +22,9 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Setter
+@Table(name = "role_permission", uniqueConstraints = {
+        @UniqueConstraint(name = "uq_role_permission_role_id_permission", columnNames = { "role_id", "permission" })
+}) // Duplicate permissions are not allowed per role
 public class RolePermission {
 
     @Id
@@ -32,6 +37,6 @@ public class RolePermission {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private PermissionCode code;
+    private PermissionCode permission;
 
 }

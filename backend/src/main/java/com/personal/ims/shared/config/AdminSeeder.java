@@ -82,11 +82,11 @@ public class AdminSeeder implements ApplicationRunner {
                 PermissionCode.USER_ROLE_EDIT,
                 PermissionCode.USER_ROLE_ASSIGN_PERMISSIONS);
 
-        for (PermissionCode code : adminPermissions) {
+        for (PermissionCode permission : adminPermissions) {
             RolePermission rolePermission = new RolePermission();
 
             rolePermission.setRole(savedRole);
-            rolePermission.setCode(code);
+            rolePermission.setPermission(permission);
 
             rolePermissionRepository.save(rolePermission);
         }

@@ -48,7 +48,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         // by using .map
         Collection<? extends GrantedAuthority> authorities = rolePermissionRepository.findByRole(user.getRole())
                 .stream()
-                .map(permission -> new SimpleGrantedAuthority(permission.getCode().name()))
+                .map(permission -> new SimpleGrantedAuthority(permission.getPermission().name()))
                 .toList();
 
         return new CustomUserDetails(user, authorities);
