@@ -55,7 +55,7 @@ public final class AuthCookieUtil {
                 .httpOnly(true)
                 .secure(true)
                 .sameSite("Strict")
-                .path("/")
+                .path(REFRESH_PATH)
                 .maxAge(Duration.ZERO)
                 .build();
     }
