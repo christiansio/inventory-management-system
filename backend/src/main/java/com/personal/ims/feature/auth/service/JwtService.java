@@ -17,7 +17,7 @@ import io.jsonwebtoken.security.Keys;
 public class JwtService {
 
     private final SecretKey key;
-    private final long tokenValidity;
+    public final long tokenValidity;
 
     public JwtService(
             @Value("${jwt.secret}") String secret,
@@ -51,6 +51,10 @@ public class JwtService {
         // Json can't reliably write "UUIDs" and may be written as a "STRING"
         // so, we parse it as a STRING and then convert to UUID
         return UUID.fromString(claims.get("sid", String.class));
+    }
+
+    public long getValidityMillis() {
+        return tokenValidity;
     }
 
     public boolean isTokenValid(
