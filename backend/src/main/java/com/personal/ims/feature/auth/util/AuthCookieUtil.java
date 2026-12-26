@@ -1,0 +1,27 @@
+package com.personal.ims.feature.auth.util;
+
+import java.time.Duration;
+
+import org.springframework.http.ResponseCookie;
+
+public final class AuthCookieUtil {
+
+    // --Host prefix requires "Secure" attribute and only Host Domain
+    public static final String ACCESS_COOKIE = "__Host-access_token";
+    // --Secure prefix requires "Secure" attribute
+    public static final String REFRESH_COOKIE = "__Secure-refresh_token";
+
+    private AuthCookieUtil() {
+    };
+
+    public static ResponseCookie accessToken(String token, Duration maxAge) {
+        return ResponseCookie.from(ACCESS_COOKIE, token)
+                .httpOnly(true) // block client-side scripts (JS) from reading or modifying cookie
+                .secure(true) // only sends to secure protocol (HTTPS) or local
+                .sameSite("Strict") // Only sends cookies if site is the same
+                .path("/") // Sends cookies on configured path
+                .maxAge(maxAge)
+                .build();
+    }
+
+}
