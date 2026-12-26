@@ -4,6 +4,8 @@ import java.util.Map;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,6 +36,17 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, tokens.accessToken().toString())
                 .header(HttpHeaders.SET_COOKIE, tokens.refreshToken().toString())
                 .body(Map.of("message", "Login Successful"));
+    }
+
+    // Generate and save CSRF cookie
+    @GetMapping("/csrf")
+    public ResponseEntity<Void> csrf(CsrfToken token) {
+        token.getToken();
+
+        return ResponseEntity
+                .noContent()
+                .build();
+
     }
 
 }
