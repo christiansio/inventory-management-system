@@ -15,7 +15,7 @@ import jakarta.transaction.Transactional;
 public class AuthSessionService {
 
     private final AuthSessionRepository repository;
-    private final long authSessionExp;
+    public final long authSessionExp;
 
     public AuthSessionService(
             AuthSessionRepository repository,
