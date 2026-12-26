@@ -1,7 +1,7 @@
 package com.personal.ims.feature.auth.service;
 
+import java.time.Duration;
 import java.time.Instant;
-import java.util.UUID;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -22,6 +22,7 @@ import com.personal.ims.feature.auth.repository.LocationRepository;
 import com.personal.ims.feature.auth.repository.RoleRepository;
 import com.personal.ims.feature.auth.repository.UserRepository;
 import com.personal.ims.feature.auth.security.CustomUserDetails;
+import com.personal.ims.feature.auth.util.AuthCookieUtil;
 import com.personal.ims.shared.exception.AppException;
 import com.personal.ims.shared.exception.ProblemCode;
 
@@ -65,11 +66,14 @@ public class AuthService {
         // create a session for the logged in user
         AuthSession authSession = authSessionService.createAuthSession(currentUserId, now);
 
-        // create token using user id and session id
+        // create AccessToken and Refresh Token
         String accessToken = jwtService.createToken(currentUserId, authSession.getId());
         String refreshToken = refreshTokenService.createRefreshToken(authSession);
 
-        return new LoginResponseDto(accessToken, refreshToken);
+        // Return The Login Cookies
+        return new LoginResponseDto(
+                AuthCookieUtil.accessToken(accessToken, Duration.ofMillis(jwtService.tokenValidity)),
+                AuthCookieUtil.refreshToken(refreshToken, Duration.ofMillis(authSessionService.authSessionExp)));
     }
 
     // TODO, onboarding process
