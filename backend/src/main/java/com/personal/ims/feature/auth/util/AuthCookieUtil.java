@@ -11,6 +11,8 @@ public final class AuthCookieUtil {
     // --Secure prefix requires "Secure" attribute
     public static final String REFRESH_COOKIE = "__Secure-refresh_token";
 
+    public static final String REFRESH_PATH = "/api/auth/refresh";
+
     private AuthCookieUtil() {
     };
 
@@ -20,6 +22,16 @@ public final class AuthCookieUtil {
                 .secure(true) // only sends to secure protocol (HTTPS) or local
                 .sameSite("Strict") // Only sends cookies if site is the same
                 .path("/") // Sends cookies on configured path
+                .maxAge(maxAge)
+                .build();
+    }
+
+    public static ResponseCookie refreshToken(String token, Duration maxAge) {
+        return ResponseCookie.from(REFRESH_COOKIE, token)
+                .httpOnly(true)
+                .secure(true)
+                .sameSite("Strict")
+                .path(REFRESH_PATH) // only send this cookie when refresh path is accessed
                 .maxAge(maxAge)
                 .build();
     }
