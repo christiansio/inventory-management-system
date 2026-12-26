@@ -36,4 +36,28 @@ public final class AuthCookieUtil {
                 .build();
     }
 
+    // Clear access Token
+    public static ResponseCookie clearAccessToken() {
+
+        return ResponseCookie.from(ACCESS_COOKIE, "")
+                .httpOnly(true)
+                .secure(true)
+                .sameSite("Strict")
+                .path("/")
+                .maxAge(Duration.ZERO)
+                .build();
+    }
+
+    // Clear refresh token
+    public static ResponseCookie clearRefreshToken() {
+
+        return ResponseCookie.from(REFRESH_COOKIE, "")
+                .httpOnly(true)
+                .secure(true)
+                .sameSite("Strict")
+                .path("/")
+                .maxAge(Duration.ZERO)
+                .build();
+    }
+
 }
