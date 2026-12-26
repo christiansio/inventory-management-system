@@ -4,6 +4,8 @@ import java.util.Map;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,9 +23,13 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public ResponseEntity<Map<String, String>> login(@Valid LoginRequestDto request) {
+    @PostMapping("/login")
+    public ResponseEntity<Map<String, String>> login(@Valid @RequestBody LoginRequestDto request) {
+
         LoginResponseDto tokens = authService.login(request);
 
+        // Add both Access and Refresh tokens in the response as seperate SET-COOKIE
+        // headers
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, tokens.accessToken().toString())
                 .header(HttpHeaders.SET_COOKIE, tokens.refreshToken().toString())
