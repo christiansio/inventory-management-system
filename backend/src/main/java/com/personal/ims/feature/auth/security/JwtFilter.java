@@ -11,6 +11,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import com.personal.ims.feature.auth.service.AuthSessionService;
 import com.personal.ims.feature.auth.service.CustomUserDetailsService;
 import com.personal.ims.feature.auth.service.JwtService;
+import com.personal.ims.feature.auth.util.AuthCookieUtil;
 
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
@@ -34,10 +35,10 @@ public class JwtFilter extends OncePerRequestFilter {
             FilterChain filterChain)
             throws ServletException, IOException {
 
-        String header = request.getHeader("Authorization");
+        // Use AuthCookieUtil's method to read Access Token
+        String token = AuthCookieUtil.readAccessToken(request);
 
-        // Check if header has correct pre-fix
-        if (header == null || !header.startsWith("Bearer ")) {
+        if (token == null || token.isBlank()) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -46,7 +47,7 @@ public class JwtFilter extends OncePerRequestFilter {
         Long userId;
 
         try {
-            claims = jwtService.extractClaims(header.substring(7));
+            claims = jwtService.extractClaims(token);
             userId = jwtService.getUserId(claims);
         } catch (Exception exception) {
             filterChain.doFilter(request, response);

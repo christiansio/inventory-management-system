@@ -4,6 +4,9 @@ import java.time.Duration;
 
 import org.springframework.http.ResponseCookie;
 
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+
 public final class AuthCookieUtil {
 
     // --Host prefix requires "Secure" attribute and only Host Domain
@@ -58,6 +61,25 @@ public final class AuthCookieUtil {
                 .path(REFRESH_PATH)
                 .maxAge(Duration.ZERO)
                 .build();
+    }
+
+    // Reads token and returns the Access token
+    public static String readAccessToken(HttpServletRequest request) {
+
+        Cookie[] cookies = request.getCookies();
+
+        if (cookies == null) {
+            return null;
+        }
+
+        for (Cookie cookie : cookies) {
+            if (cookie.getName().equals(ACCESS_COOKIE)) {
+                return cookie.getValue();
+            }
+        }
+
+        return null;
+
     }
 
 }
