@@ -15,6 +15,7 @@ import com.personal.ims.feature.auth.dto.request.LoginRequestDto;
 import com.personal.ims.feature.auth.dto.response.LoginResponseDto;
 import com.personal.ims.feature.auth.service.AuthService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -36,6 +37,12 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, tokens.accessToken().toString())
                 .header(HttpHeaders.SET_COOKIE, tokens.refreshToken().toString())
                 .body(Map.of("message", "Login Successful"));
+    }
+
+    @PostMapping("/refresh")
+    public void refreshAccessToken(HttpServletRequest request) {
+        authService.refreshAccessToken(request);
+
     }
 
     // Generate and save CSRF cookie
