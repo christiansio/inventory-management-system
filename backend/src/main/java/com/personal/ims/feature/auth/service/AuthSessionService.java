@@ -14,13 +14,13 @@ import jakarta.transaction.Transactional;
 @Service
 public class AuthSessionService {
 
-    private final AuthSessionRepository repository;
+    private final AuthSessionRepository authSessionRepository;
     public final long authSessionExp;
 
     public AuthSessionService(
             AuthSessionRepository repository,
             @Value("${auth.session.expiration}") long authSessionExp) {
-        this.repository = repository;
+        this.authSessionRepository = repository;
         this.authSessionExp = authSessionExp;
     }
 
@@ -36,7 +36,7 @@ public class AuthSessionService {
         // after setting the values save and flush so the id will be generated
         // immediately and be
         // returned by the service
-        AuthSession saved = repository.saveAndFlush(session);
+        AuthSession saved = authSessionRepository.saveAndFlush(session);
 
         return saved;
     }
@@ -45,7 +45,7 @@ public class AuthSessionService {
 
         // validate session by checking if it is not revoked and current time is before
         // expiry
-        return repository.findByIdAndUserId(sessionId, userId)
+        return authSessionRepository.findByIdAndUserId(sessionId, userId)
                 .filter(session -> session.isValidAtNow(Instant.now()))
                 .isPresent();
     }
