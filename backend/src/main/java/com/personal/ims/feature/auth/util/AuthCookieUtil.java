@@ -82,4 +82,23 @@ public final class AuthCookieUtil {
 
     }
 
+    // Reads token and returns the Refresh token
+    public static String readRefreshToken(HttpServletRequest request) {
+
+        Cookie[] cookies = request.getCookies();
+
+        if (cookies == null) {
+            return null;
+        }
+
+        for (Cookie cookie : cookies) {
+            if (cookie.getName().equals(REFRESH_COOKIE)) {
+                return cookie.getValue();
+            }
+        }
+
+        return null;
+
+    }
+
 }
