@@ -1,9 +1,0 @@
-package com.personal.ims.feature.auth.dto.response;
-
-import org.springframework.http.ResponseCookie;
-
-public record LoginResponseDto(
-        ResponseCookie accessToken,
-        ResponseCookie refreshToken) {
-
-}
