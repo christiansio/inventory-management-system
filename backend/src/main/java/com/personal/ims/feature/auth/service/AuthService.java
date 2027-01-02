@@ -2,6 +2,7 @@ package com.personal.ims.feature.auth.service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -13,7 +14,8 @@ import org.springframework.stereotype.Service;
 import com.personal.ims.feature.auth.dto.request.CreateUserRequestDto;
 import com.personal.ims.feature.auth.dto.request.LoginRequestDto;
 import com.personal.ims.feature.auth.dto.response.CreateUserResponseDto;
-import com.personal.ims.feature.auth.dto.response.LoginResponseDto;
+import com.personal.ims.feature.auth.dto.response.RotateRefreshTokenResponseDto;
+import com.personal.ims.feature.auth.dto.response.TokenCookiesDto;
 import com.personal.ims.feature.auth.entity.AuthSession;
 import com.personal.ims.feature.auth.entity.Location;
 import com.personal.ims.feature.auth.entity.Role;
@@ -26,6 +28,7 @@ import com.personal.ims.feature.auth.util.AuthCookieUtil;
 import com.personal.ims.shared.exception.AppException;
 import com.personal.ims.shared.exception.ProblemCode;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -43,7 +46,7 @@ public class AuthService {
     private final RefreshTokenService refreshTokenService;
 
     @Transactional
-    public LoginResponseDto login(LoginRequestDto request) throws AppException {
+    public TokenCookiesDto login(LoginRequestDto request) throws AppException {
 
         Instant now = Instant.now();
 
@@ -71,9 +74,15 @@ public class AuthService {
         String refreshToken = refreshTokenService.createRefreshToken(authSession);
 
         // Return The Login Cookies
-        return new LoginResponseDto(
-                AuthCookieUtil.accessToken(accessToken, Duration.ofMillis(jwtService.tokenValidity)),
-                AuthCookieUtil.refreshToken(refreshToken, Duration.ofMillis(authSessionService.authSessionExp)));
+        return new TokenCookiesDto(
+                AuthCookieUtil
+                        .accessToken(
+                                accessToken,
+                                Duration.ofMillis(jwtService.tokenValidity)),
+                AuthCookieUtil
+                        .refreshToken(
+                                refreshToken,
+                                Duration.ofMillis(authSessionService.authSessionExp)));
     }
 
     // TODO, onboarding process
@@ -103,6 +112,31 @@ public class AuthService {
 
         return new CreateUserResponseDto(saved.getId());
 
+    }
+
+    @Transactional
+    public TokenCookiesDto refreshAccessToken(String refreshToken) throws AppException {
+
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new AppException(ProblemCode.UNAUTHENTICATED, "Refresh token is required.");
+        }
+
+        RotateRefreshTokenResponseDto newRefreshToken = refreshTokenService.rotateRefreshToken(refreshToken);
+
+        String accessToken = jwtService
+                .createToken(
+                        newRefreshToken.userId(),
+                        newRefreshToken.sessionId());
+
+        return new TokenCookiesDto(
+                AuthCookieUtil
+                        .accessToken(
+                                accessToken,
+                                Duration.ofMillis(jwtService.tokenValidity)),
+                AuthCookieUtil
+                        .refreshToken(
+                                newRefreshToken.rawRefreshToken(),
+                                Duration.ofMillis(authSessionService.authSessionExp)));
     }
 
 }
