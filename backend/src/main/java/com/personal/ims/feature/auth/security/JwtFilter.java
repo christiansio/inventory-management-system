@@ -7,13 +7,19 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.personal.ims.feature.auth.service.AuthSessionService;
 import com.personal.ims.feature.auth.service.CustomUserDetailsService;
 import com.personal.ims.feature.auth.service.JwtService;
 import com.personal.ims.feature.auth.util.AuthCookieUtil;
+import com.personal.ims.shared.exception.AppException;
+import com.personal.ims.shared.exception.ProblemCode;
+import com.personal.ims.shared.exception.SecurityExceptionHandler;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,6 +33,7 @@ public class JwtFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final CustomUserDetailsService customUserDetailsService;
     private final AuthSessionService authSessionService;
+    private final SecurityExceptionHandler securityExceptionHandler;
 
     @Override
     protected void doFilterInternal(
@@ -49,7 +56,10 @@ public class JwtFilter extends OncePerRequestFilter {
         try {
             claims = jwtService.extractClaims(token);
             userId = jwtService.getUserId(claims);
-        } catch (Exception exception) {
+        } catch (ExpiredJwtException e) {
+            securityExceptionHandler.handleAccessTokenExpired(response);
+            return;
+        } catch (JwtException | IllegalArgumentException e) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -102,6 +112,11 @@ public class JwtFilter extends OncePerRequestFilter {
 
         filterChain.doFilter(request, response);
 
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return "/auth/refresh".equals(request.getServletPath());
     }
 
 }
