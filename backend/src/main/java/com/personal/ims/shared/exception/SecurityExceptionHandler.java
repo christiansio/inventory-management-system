@@ -71,4 +71,18 @@ public class SecurityExceptionHandler
                 objectMapper.writeValue(response.getOutputStream(), problemDetail);
         }
 
+        public void handleAccessTokenExpired(
+                        HttpServletResponse response) throws IOException {
+
+                ProblemDetail problemDetail = problemDetailFactory
+                                .buildProblemDetail(ProblemCode.ACCESS_TOKEN_EXPIRED, null);
+
+                problemDetail.setInstance(problemDetailFactory.createProblemInstance());
+
+                response.setStatus(problemDetail.getStatus());
+                response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+
+                objectMapper.writeValue(response.getOutputStream(), problemDetail);
+        }
+
 }
